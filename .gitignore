@@ -1,0 +1,176 @@
+# General
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variables file
+.env
+.env.test
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# parcel-bundler cache (https://parceljs.org/)
+.cache
+.parcel-cache
+
+# Next.js build output
+.next
+
+# Nuxt.js build / generate output
+.nuxt
+dist
+
+# Gatsby files
+.cache/
+public
+
+# Storybook build outputs
+.out
+.storybook-out
+
+# Temporary folders
+tmp/
+temp/
+
+# SvelteKit
+.svelte-kit/
+
+# Web/Vite
+.vite/
+.vite-temp/
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+
+# Flutter/Dart specific
+*.apk
+*.app
+*.ipa
+*.tar.gz
+*.zip
+*.jar
+*.aar
+
+# Android
+android/app/release/
+android/app/debug/
+android/app/profile/
+android/.gradle/
+android/app/build/
+android/local.properties
+android/key.properties
+android/key.properties.example
+
+# iOS
+ios/Flutter/.last_build_id
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/App.framework
+ios/Flutter/App.framework.zip
+ios/Flutter/App.xcworkspace
+ios/Flutter/Generated.xcconfig
+ios/Flutter/Flutter.xcworkspace
+ios/Flutter/Flutter.xcodeproj/project.xcworkspace/xcuserdata/
+ios/Flutter/Flutter.xcodeproj/xcuserdata/
+ios/Flutter/Flutter.xcodeproj/project.pbxproj
+ios/Pods/
+ios/Pods/Manifest.lock
+ios/Pods/Pods.xcodeproj/
+ios/Pods/Pods.xcodeproj/xcuserdata/
+ios/Pods/Pods.xcodeproj/project.pbxproj
+ios/.symlinks/
+ios/Flutter/GeneratedPluginRegistrant.swift
+ios/Flutter/Flutter-Generated.xcconfig
+ios/Flutter/Flutter-Debug.xcconfig
+ios/Flutter/Flutter-Release.xcconfig
+
+# Integration tests
+/ios/Runner/Runner.xcworkspace/xcuserdata/
+/ios/Runner/Runner.xcodeproj/xcuserdata/
+/ios/Runner/Runner.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Test coverage
+coverage/
+lcov.info
+
+# Build artifacts
+build/
+dist/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Debug files
+debug_*.js
+*_debug.js

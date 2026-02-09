@@ -1,0 +1,247 @@
+name: Deploy Pipeline
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+
+env:
+  FLUTTER_VERSION: '3.16.0'
+  NODE_VERSION: '20'
+
+jobs:
+  # Deploy Web App
+  deploy-web:
+    name: Deploy Web App
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./web
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: ./web/package-lock.json
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build web app
+      run: npm run build
+      env:
+        PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+
+    - name: Deploy to staging
+      if: github.event.inputs.environment == 'staging' || github.ref == 'refs/heads/main'
+      run: |
+        # Deploy to Vercel, Netlify, or similar
+        echo "Deploying to staging environment"
+        # Add your staging deployment commands here
+
+    - name: Deploy to production
+      if: github.event.inputs.environment == 'production' || startsWith(github.ref, 'refs/tags/v')
+      run: |
+        # Deploy to production
+        echo "Deploying to production environment"
+        # Add your production deployment commands here
+
+    - name: Notify deployment
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        channel: '#deployments'
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()
+
+  # Deploy Mobile App (Distribution)
+  deploy-mobile:
+    name: Deploy Mobile App
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./mobile
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ env.FLUTTER_VERSION }}
+        channel: 'stable'
+        cache: true
+
+    - name: Install Flutter dependencies
+      run: flutter pub get
+
+    - name: Generate code
+      run: flutter packages pub run build_runner build --delete-conflicting-outputs
+
+    - name: Build Android APK
+      run: flutter build apk --release
+
+    - name: Build Android App Bundle
+      run: flutter build appbundle --release
+
+    - name: Build iOS (for App Store)
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        flutter build ios --release --no-codesign
+        echo "iOS build completed for App Store distribution"
+
+    - name: Upload to Firebase App Distribution
+      uses: wzieba/Firebase-Distribution-Github-Action@v1
+      with:
+        appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+        serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+        groups: testers
+        file: mobile/build/app/outputs/flutter-apk/app-release.apk
+        releaseNotes: |
+          Version: ${{ github.ref_name }}
+          Commit: ${{ github.sha }}
+          Changes: ${{ github.event.head_commit.message }}
+
+    - name: Upload to Google Play Console (Internal Testing)
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: r0adkll/upload-google-play@v1
+      with:
+        serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+        packageName: com.soljournal.mobile
+        releaseFiles: mobile/build/app/outputs/bundle/release/app-release.aab
+        track: internal
+        status: completed
+        whatsNewDirectory: fastlane/metadata/android
+
+    - name: Upload iOS to TestFlight
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        echo "iOS TestFlight upload would go here"
+        # This would require macOS runner and proper certificates
+
+  # Deploy Documentation
+  deploy-docs:
+    name: Deploy Documentation
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    - name: Build documentation
+      run: |
+        echo "Building documentation site"
+        # Add docs build commands here
+
+    - name: Deploy to GitHub Pages
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: ./docs/build
+        destination_dir: docs
+
+  # Database Migrations
+  migrate-database:
+    name: Database Migrations
+    runs-on: ubuntu-latest
+    if: github.event.inputs.environment == 'production' || startsWith(github.ref, 'refs/tags/v')
+    environment: production
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    - name: Run database migrations
+      run: |
+        echo "Running database migrations"
+        # Add migration commands here
+      env:
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+  # Post-deployment Tests
+  post-deployment-tests:
+    name: Post-deployment Tests
+    runs-on: ubuntu-latest
+    needs: [deploy-web, deploy-mobile]
+    if: always() && (needs.deploy-web.result == 'success' || needs.deploy-mobile.result == 'success')
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    - name: Install test dependencies
+      run: |
+        cd web && npm ci
+
+    - name: Run smoke tests
+      run: |
+        echo "Running smoke tests on deployed applications"
+        # Add smoke test commands here
+      env:
+        WEB_APP_URL: ${{ secrets.WEB_APP_URL }}
+        API_URL: ${{ secrets.API_URL }}
+
+    - name: Run health checks
+      run: |
+        echo "Running health checks"
+        curl -f ${{ secrets.WEB_APP_URL }}/health || exit 1
+        echo "Health checks passed"
+
+    - name: Rollback on failure
+      if: failure()
+      run: |
+        echo "Deployment failed, initiating rollback"
+        # Add rollback commands here
+
+  # Cleanup
+  cleanup:
+    name: Cleanup
+    runs-on: ubuntu-latest
+    needs: [deploy-web, deploy-mobile, deploy-docs]
+    if: always()
+
+    steps:
+    - name: Cleanup old artifacts
+      uses: c-hive/gha-remove-artifacts@v1
+      with:
+        age: '30 days'
+        repo: ${{ github.repository }}
+
+    - name: Cleanup old deployments
+      run: |
+        echo "Cleaning up old deployment versions"
+        # Add cleanup commands here

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.png" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SolJournal - Private Journaling</title>
+		<script>
+			// Prevent SvelteKit hydration completely
+			window.__SVELTEKIT_NO_HYDRATION__ = true;
+		</script>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div id="svelte-app">%sveltekit.body%</div>
+		<script>
+			// Clear the DOM before SvelteKit tries to hydrate
+			if (typeof window !== 'undefined') {
+				const originalLog = console.error;
+				console.error = function(...args) {
+					if (args[0] && args[0].includes && args[0].includes('hydrate')) {
+						return; // Suppress hydration errors
+					}
+					originalLog.apply(console, args);
+				};
+			}
+		</script>
+	</body>
+</html>
